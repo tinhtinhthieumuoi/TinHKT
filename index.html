@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galaxy Keep - Quản Lý Ghi Chú Vũ Trụ</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(20, 24, 42, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.14);
+            --accent: #8b5cf6;
+            --accent-hover: #7c3aed;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #050714;
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Canvas Galaxy Background */
+        #galaxyCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+        }
+
+        /* ================= AUTH SCREEN ================= */
+        #authScreen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: rgba(15, 20, 38, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(139, 92, 246, 0.25);
+            text-align: center;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .auth-logo {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #c084fc, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .auth-card h2 {
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .auth-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-bottom: 6px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 8px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .auth-switch {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .auth-switch span {
+            color: #38bdf8;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .error-msg {
+            color: #f87171;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        /* ================= MAIN APP ================= */
+        #appScreen {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            background: rgba(13, 17, 33, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            gap: 15px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .brand i {
+            color: #a855f7;
+            font-size: 1.5rem;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 550px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 10px 16px 10px 42px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            outline: none;
+        }
+
+        .search-bar i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-badge {
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.4);
+            color: #fff;
+        }
+
+        /* Layout Body */
+        .main-container {
+            display: flex;
+            flex: 1;
+        }
+
+        /* Sidebar */
+        aside {
+            width: 240px;
+            padding: 20px 12px;
+            border-right: 1px solid var(--glass-border);
+            background: rgba(13, 17, 33, 0.5);
+            backdrop-filter: blur(8px);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 4px;
+            font-size: 0.95rem;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(139, 92, 246, 0.25);
+            color: #fff;
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            padding: 16px 16px 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Content Area */
+        main {
+            flex: 1;
+            padding: 25px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Note Creator Box */
+        .creator-wrapper {
+            max-width: 650px;
+            margin: 0 auto 35px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            transition: 0.3s;
+        }
+
+        .creator-wrapper input[type="text"],
+        .creator-wrapper textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            outline: none;
+            resize: none;
+        }
+
+        .creator-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .creator-body {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .creator-tasks {
+            margin-bottom: 12px;
+        }
+
+        .task-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            background: rgba(255,255,255,0.05);
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+
+        .task-input-row input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            outline: none;
+        }
+
+        .preview-attachments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .preview-img-box {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+
+        .preview-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-img-box button {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .badge-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            color: #e2e8f0;
+        }
+
+        .badge-chip i.fa-times {
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        .creator-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .tool-icons {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            background: transparent;
+            border: none;
+            color: #cbd5e1;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            position: relative;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .btn-save-note {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-save-note:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Notes Grid (Draggable) */
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 20px;
+            align-items: start;
+        }
+
+        .note-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: grab;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+
+        .note-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 14, 28, 0.45);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .note-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .note-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .note-card.dragging {
+            opacity: 0.4;
+            transform: scale(0.98);
+        }
+
+        .note-card.drag-over {
+            border: 2px dashed #38bdf8;
+        }
+
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+
+        .note-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            word-break: break-word;
+        }
+
+        .drag-handle {
+            color: rgba(255,255,255,0.4);
+            cursor: grab;
+            padding: 2px 5px;
+        }
+
+        .note-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 6px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .note-images img {
+            width: 100%;
+            max-height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .note-text {
+            font-size: 0.92rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            margin-bottom: 12px;
+        }
+
+        .note-tasks {
+            list-style: none;
+            margin-bottom: 12px;
+        }
+
+        .note-tasks li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 0;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .note-tasks li.done span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .note-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .meta-tag {
+            font-size: 0.75rem;
+            padding: 3px 9px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.14);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .meta-reminder {
+            background: rgba(56, 189, 248, 0.22);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .meta-user {
+            background: rgba(168, 85, 247, 0.25);
+            color: #d8b4fe;
+        }
+
+        .note-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0.85;
+        }
+
+        /* Popovers / Modals */
+        .color-palette {
+            display: none;
+            position: absolute;
+            bottom: 42px;
+            left: 0;
+            background: #1e293b;
+            border: 1px solid var(--glass-border);
+            padding: 8px;
+            border-radius: 12px;
+            gap: 6px;
+            z-index: 50;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+        }
+
+        .color-palette.show {
+            display: flex;
+        }
+
+        .color-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: #13182e;
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .modal-box h3 {
+            margin-bottom: 14px;
+        }
+
+        .modal-box input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.06);
+            color: #fff;
+            margin-bottom: 14px;
+            outline: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-cancel {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: linear-gradient(135deg, #6d28d9, #2563eb);
+            color: #fff;
+            padding: 14px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 999;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        @media (max-width: 768px) {
+            .main-container { flex-direction: column; }
+            aside { width: 100%; display: flex; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--glass-border); padding: 10px; }
+            .sidebar-title { display: none; }
+            .nav-item { white-space: nowrap; margin-bottom: 0; margin-right: 6px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Nền Galaxy động dùng chung cho cả Đăng ký/Đăng nhập và Ghi chú -->
+    <canvas id="galaxyCanvas"></canvas>
+
+    <!-- ================= MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ GMAIL ================= -->
+    <div id="authScreen">
+        <div class="auth-card">
+            <div class="auth-logo"><i class="fa-solid fa-meteor"></i></div>
+            <h2 id="authTitle">Đăng Nhập Galaxy Keep</h2>
+            <p id="authSubtitle">Đồng bộ ghi chú vũ trụ của bạn trên trình duyệt</p>
+            
+            <div class="error-msg" id="authError"></div>
+
+            <form id="authForm">
+                <div class="input-group" id="nameGroup" style="display: none;">
+                    <label>Tên hiển thị</label>
+                    <input type="text" id="regName" placeholder="Nhập tên của bạn...">
+                </div>
+                <div class="input-group">
+                    <label>Địa chỉ Gmail</label>
+                    <input type="email" id="authEmail" placeholder="example@gmail.com" required>
+                </div>
+                <div class="input-group">
+                    <label>Mật khẩu</label>
+                    <input type="password" id="authPass" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-primary" id="authSubmitBtn">Đăng Nhập</button>
+            </form>
+
+            <div class="auth-switch">
+                <span id="switchText">Chưa có tài khoản? <span onclick="toggleAuthMode()">Đăng ký ngay</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MÀN HÌNH ỨNG DỤNG CHÍNH ================= -->
+    <div id="appScreen">
+        <header>
+            <div class="brand">
+                <i class="fa-solid fa-planet-ringed fa-bahai"></i>
+                <span>Galaxy Keep</span>
+            </div>
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Tìm kiếm ghi chú, task, nhãn..." oninput="renderNotes()">
+            </div>
+            <div class="user-profile">
+                <div class="user-badge">
+                    <i class="fa-brands fa-google"></i>
+                    <span id="currentUserEmail">user@gmail.com</span>
+                </div>
+                <button class="btn-logout" onclick="logout()" title="Đăng xuất">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- Sidebar Nhãn -->
+            <aside>
+                <div class="nav-item active" onclick="filterByLabel('ALL', this)">
+                    <i class="fa-regular fa-lightbulb"></i> Tất cả ghi chú
+                </div>
+                <div class="nav-item" onclick="filterByLabel('REMINDER', this)">
+                    <i class="fa-regular fa-bell"></i> Lời nhắc (Reminder)
+                </div>
+                <div class="sidebar-title">
+                    <span>Nhãn (Labels)</span>
+                    <i class="fa-solid fa-plus" style="cursor:pointer;" onclick="openModal('labelModal')" title="Tạo nhãn mới"></i>
+                </div>
+                <div id="sidebarLabels"></div>
+            </aside>
+
+            <!-- Khu vực chính -->
+            <main>
+                <!-- Khung tạo ghi chú mới -->
+                <div class="creator-wrapper" id="creatorBox">
+                    <input type="text" id="noteTitle" class="creator-title" placeholder="Tiêu đề ghi chú...">
+                    <textarea id="noteContent" class="creator-body" rows="2" placeholder="Tạo ghi chú mới..."></textarea>
+
+                    <!-- Danh sách Task đang thêm -->
+                    <div class="creator-tasks" id="creatorTaskList"></div>
+
+                    <!-- Preview hình ảnh, reminder, nhãn, user -->
+                    <div class="preview-attachments" id="creatorImages"></div>
+                    <div class="preview-attachments" id="creatorMetaBadges"></div>
+
+                    <div class="creator-toolbar">
+                        <div class="tool-icons">
+                            <button type="button" class="tool-btn" onclick="addCreatorTask()" title="Thêm danh sách Task">
+                                <i class="fa-regular fa-square-check"></i>
+                            </button>
+                            <button type="button" class="tool-btn" onclick="openModal('reminderModal')" title="Đặt nhắc nhở (Reminder)">
+                                <i class="fa-regular fa-bell"></i>
+                            </button>
+                            <button type="button" class="tool-btn" onclick="openModal('collabModal')" title="Thêm User cộng tác">
+                                <i class="fa-solid fa-user-plus"></i>
+                            </button>
+                            <button type="button" class="tool-btn" onclick="openModal('assignLabelModal')" title="Gắn nhãn">
+                                <i class="fa-solid fa-tag"></i>
+                            </button>
+                            <button type="button" class="tool-btn" onclick="document.getElementById('imgUpload').click()" title="Thêm hình ảnh">
+                                <i class="fa-regular fa-image"></i>
+                            </button>
+                            <input type="file" id="imgUpload" accept="image/*" hidden onchange="handleImageUpload(event)">
+
+                            <!-- Đổi màu / ảnh nền -->
+                            <div style="position: relative;">
+                                <button type="button" class="tool-btn" onclick="togglePalette('creatorPalette')" title="Đổi Background">
+                                    <i class="fa-solid fa-palette"></i>
+                                </button>
+                                <div class="color-palette" id="creatorPalette">
+                                    <div class="color-dot" style="background: rgba(20, 24, 42, 0.75);" onclick="setCreatorBg('rgba(20, 24, 42, 0.75)')"></div>
+                                    <div class="color-dot" style="background: rgba(88, 28, 135, 0.65);" onclick="setCreatorBg('rgba(88, 28, 135, 0.65)')"></div>
+                                    <div class="color-dot" style="background: rgba(30, 58, 138, 0.65);" onclick="setCreatorBg('rgba(30, 58, 138, 0.65)')"></div>
+                                    <div class="color-dot" style="background: rgba(15, 118, 110, 0.65);" onclick="setCreatorBg('rgba(15, 118, 110, 0.65)')"></div>
+                                    <div class="color-dot" style="background: rgba(159, 18, 57, 0.65);" onclick="setCreatorBg('rgba(159, 18, 57, 0.65)')"></div>
+                                    <div class="color-dot" style="background: rgba(146, 64, 14, 0.65);" onclick="setCreatorBg('rgba(146, 64, 14, 0.65)')"></div>
+                                    <button type="button" class="tool-btn" style="width:24px;height:24px;" onclick="document.getElementById('bgImgUpload').click()" title="Ảnh nền">
+                                        <i class="fa-solid fa-panorama" style="font-size:0.75rem;"></i>
+                                    </button>
+                                    <input type="file" id="bgImgUpload" accept="image/*" hidden onchange="handleBgImageUpload(event)">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-save-note" onclick="saveNewNote()">Lưu Ghi Chú</button>
+                    </div>
+                </div>
+
+                <!-- Lưới hiển thị các thẻ ghi chú (Kéo thả được) -->
+                <div class="notes-grid" id="notesGrid"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+    <!-- Modal Reminder -->
+    <div class="modal-overlay" id="reminderModal">
+        <div class="modal-box">
+            <h3><i class="fa-regular fa-bell"></i> Đặt lịch nhắc nhở</h3>
+            <input type="datetime-local" id="reminderInput">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal('reminderModal')">Hủy</button>
+                <button class="btn-save-note" onclick="confirmReminder()">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm User -->
+    <div class="modal-overlay" id="collabModal">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-user-plus"></i> Thêm người cộng tác</h3>
+            <input type="email" id="collabInput" placeholder="Nhập Gmail người dùng khác...">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal('collabModal')">Hủy</button>
+                <button class="btn-save-note" onclick="confirmCollab()">Thêm User</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tạo Nhãn Mới -->
+    <div class="modal-overlay" id="labelModal">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-tag"></i> Tạo nhãn mới</h3>
+            <input type="text" id="newLabelInput" placeholder="Tên nhãn (
